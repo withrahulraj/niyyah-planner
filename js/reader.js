@@ -66,7 +66,9 @@ async function fetchJSON(url) {
 }
 function getJSON(url) {
   if (_jc.has(url)) return _jc.get(url);
-  const p = fetchJSON(url).catch(e => { const alt = rawMirror(url); if (!alt) throw e; return fetchJSON(alt); });
+  const once = () => fetchJSON(url).catch(e => { const alt = rawMirror(url); if (!alt) throw e; return fetchJSON(alt); });
+  // One retry after a short pause: free CDNs sometimes refuse a burst of requests.
+  const p = once().catch(e => { if (e && e.status === 404) throw e; return new Promise(r => setTimeout(r, 900)).then(once); });
   _jc.set(url, p);
   p.catch(() => _jc.delete(url));
   return p;
@@ -308,16 +310,30 @@ async function loadDuaVerses() {
   if (!els.length) return;
   let tid; try { tid = await transId(); } catch (e) { tid = 'ben-muhiuddinkhan'; }
   const verse = async (ed, s, a) => { const j = await getJSON(`${SRC.quran}/editions/${ed}/${s}/${a}.min.json`); return j.text || (j.chapter && j.chapter[0] && j.chapter[0].text) || ''; };
-  await Promise.all(els.map(async el => {
+  // Short surahs (50 onward) come as one small file, so a whole surah is one request, not one per ayah.
+  const range = async (ed, s, ayat) => {
+    if (ayat.length > 1 && s >= 50) {
+      const j = await getJSON(`${SRC.quran}/editions/${ed}/${s}.min.json`);
+      const by = {}; (j.chapter || []).forEach(v => { by[v.verse] = v.text; });
+      return ayat.map(i => by[i] || '');
+    }
+    const out = [];
+    for (const i of ayat) out.push(await verse(ed, s, i));
+    return out;
+  };
+  const one = async el => {
     const [s, a, b] = el.dataset.q.split(',').map(Number), ayat = [];
     for (let i = a; i <= b; i++) ayat.push(i);
     try {
-      const ar = await Promise.all(ayat.map(i => verse(ARABIC_ED, s, i)));
+      const ar = await range(ARABIC_ED, s, ayat);
       el.innerHTML = ayat.map((i, k) => `${esc(ar[k])} <span class="ayn">${arNum(i)}</span>`).join(' ');
-      const bn = await Promise.all(ayat.map(i => verse(tid, s, i)));
+      const bn = await range(tid, s, ayat);
       const p = document.querySelector(`[data-qbn="${el.dataset.q}"]`); if (p) p.textContent = bn.join(' ');
     } catch (e) { el.textContent = offlineMsg; el.removeAttribute('dir'); }
-  }));
+  };
+  // A few at a time, so the free sources are not hit with dozens of requests at once.
+  const queue = els.slice();
+  await Promise.all([0, 1, 2, 3].map(async () => { while (queue.length) await one(queue.shift()); }));
 }
 function tasbihTap() {
   RS.tNow++; saveRS(); bumpDay('dhikr', 1);
