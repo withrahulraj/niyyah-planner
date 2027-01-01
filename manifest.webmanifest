@@ -3,7 +3,7 @@
   "short_name": "Niyyah",
   "description": "A private daily, weekly and yearly planner with salah and habit trackers, a dashboard and backups. Works offline.",
   "id": "./",
-  "start_url": "./#today",
+  "start_url": "./#dashboard",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
