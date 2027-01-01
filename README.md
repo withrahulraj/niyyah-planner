@@ -87,3 +87,13 @@ Scripts load in the order duas.js, reader.js, app.js and share top-level names.
 The app is a self-contained PWA, so it can be wrapped as is (for example with Capacitor,
 or a Trusted Web Activity / PWABuilder for Android). Keep the data model above so existing
 backup files stay compatible.
+
+## Reminders (v3.1)
+
+`js/remind.js` adds a Reminders page (`#reminders`, bell icon in the header):
+
+- **Salah:** prayer times worked out on the device from the city or location (methods: Karachi, MWL, ISNA, Umm al-Qura; Asr Hanafi or Shafi). No server or API.
+- **Own reminders:** daily, chosen weekdays, or once on a date. Presets: plan tomorrow, Qur'an, adhkar, Surah Kahf on Friday.
+- **Delivery:** while the app is open or in the background it shows a system notification (through the service worker) and an in-app banner with snooze. A web app with no push server can't wake itself when fully closed, so the page also exports an `.ics` calendar file (salah for 30 days, own reminders as weekly repeats) and a Google Calendar link per reminder. The phone's calendar then reminds even when the app is closed.
+- Reminder settings are the `rem` doc and go into backups. Which reminders already fired is kept per device in localStorage.
+- A native wrapper later (Claude Code, e.g. Capacitor) can replace the calendar step with real scheduled local notifications (`@capacitor/local-notifications`) using the same `dueOn(date)` list.

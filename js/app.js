@@ -7,7 +7,7 @@ const P=[['f','Fajr'],['d','Dhuhr'],['a','Asr'],['m','Maghrib'],['i','Isha']];
 const BAL=[['body','Move my body'],['family','Strengthen family ties'],['help','Help someone'],['rest','Make time to rest']];
 const DEF_HABITS=[{id:'h1',name:'Morning & evening adhkar',target:7},{id:'h2',name:'Read Qur\'an',target:7},{id:'h3',name:'Exercise',target:4},{id:'h4',name:'No phone after Isha',target:5}];
 const DN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const LS='niyyah-planner.v1',VERSION='3.0.2';
+const LS='niyyah-planner.v1',VERSION='3.1.0';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -30,6 +30,7 @@ function defDoc(id){
   if(id==='qlog')return{pages:{},last:0};
   if(id==='hlog')return{read:{}};
   if(id==='lib')return{books:[]};
+  if(id==='rem')return defRem();
   if(id==='goals')return{booksTarget:12,books:[],readDaily:'',quranDaily:'',custom:[]};
   if(id.startsWith('year-'))return{intention:'',word:'',areas:{},months:{}};
   if(id.startsWith('day-'))return{intention:'',salah:{},quran:'',read:'',tasks:[],habits:{},balance:{},jumuah:{},grateful:'',win:'',improve:'',notes:''};
@@ -68,7 +69,7 @@ document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender&&!typi
 
 /* ---------- view state ---------- */
 let cur=today(),range=30,hq='';
-const ROUTES=['dashboard','today','week','goals','year','history','backup','read','quran','hadith','duas','library','pdf'];
+const ROUTES=['dashboard','today','week','goals','year','history','backup','read','quran','hadith','duas','library','pdf','reminders'];
 const route=()=>{const h=location.hash.slice(1);return ROUTES.includes(h)?h:'dashboard'};
 
 /* ---------- building blocks ---------- */
@@ -203,6 +204,7 @@ function vDash(){
   return `<div class="bar"><h1>${sS.cur} day salah streak<small>${esc(fmt(t))} · ${esc(hijri(t))}</small></h1><a class="btn" href="#today">Open today</a><a class="btn pri" href="#today" data-day="${addD(t,1)}">Plan tomorrow</a></div>
   <section class="card band" style="margin-bottom:14px"><h2>TODAY'S SALAH</h2><div class="in"><div class="salah">${P.map(([k,n])=>`<label class="pill"><input type="checkbox" id="${fid(tid,'salah.'+k)}" data-doc="${tid}" data-path="salah.${k}" ${x.salah&&x.salah[k]?'checked':''}><span class="dot"></span>${n}</label>`).join('')}</div>
   <div class="summary" style="margin:10px 0 0"><span class="chip">Tasks <b>${st?st.td:0}/${st?st.tt:0}</b></span><span class="chip">Habits <b>${st?st.hb:0}/${H.length}</b></span><span class="chip">Qur'an <b>${st?st.quran:0}</b> pages</span><span class="chip">Reading <b>${num(x.read)}</b> pages</span><span class="chip">Hadith <b>${num(x.hadith)}</b></span><span class="chip">Dhikr <b>${num(x.dhikr)}</b></span><span class="chip">Day score <b>${st?st.score:0}%</b></span></div></div></section>
+  ${remCard()}
   <h2 class="sec">Reading</h2>${readCard()}${hotdCard()}
   <h2 class="sec">Streaks</h2><p class="note" style="margin:-6px 0 10px">Each day you complete a section adds 1. Miss a day and that streak goes back to 0.</p>
   <div class="streaks">${streakTile('Salah','All five prayers',sS)}${streakTile('Perfect day','Salah, every task and every habit',sP)}${streakTile("Qur'an",num(g.quranDaily)?'At least '+num(g.quranDaily)+' pages a day':'Any reading each day',sQ)}${streakTile('Reading',num(g.readDaily)?'At least '+num(g.readDaily)+' pages a day':'Any book pages each day',sR)}${streakTile('Tasks','Every task on the day done',sT)}${streakTile('Hadith','At least one hadith a day',sH)}${streakTile('Dua & dhikr','A dua ticked or 33 dhikr',sD)}</div>
@@ -280,7 +282,7 @@ function render(){
   const r=route(),a=document.activeElement,aid=a&&a.id,sel=a&&typeof a.selectionStart==='number'?[a.selectionStart,a.selectionEnd]:null;
   const navr=['quran','hadith','duas','library','pdf'].includes(r)?'read':r==='year'?'week':r;
   document.querySelectorAll('.topnav a,.tabbar a').forEach(x=>x.getAttribute('href')==='#'+navr?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
-  $('#main').innerHTML=r==='week'?vWeek():r==='year'?vYear():r==='goals'?vGoals():r==='today'?vToday():r==='dashboard'?vDash():r==='history'?vHist():r==='backup'?vBackup():r==='read'?vRead():r==='quran'?vQuran():r==='hadith'?vHadith():r==='duas'?vDuas():r==='library'?vLibrary():r==='pdf'?vPdf():vDash();
+  $('#main').innerHTML=r==='week'?vWeek():r==='year'?vYear():r==='goals'?vGoals():r==='today'?vToday():r==='dashboard'?vDash():r==='history'?vHist():r==='backup'?vBackup():r==='read'?vRead():r==='quran'?vQuran():r==='hadith'?vHadith():r==='duas'?vDuas():r==='library'?vLibrary():r==='pdf'?vPdf():r==='reminders'?vReminders():vDash();
   $('#hijri').textContent=hijri(today());
   const M=$('#main');M.className='';if(anim){void M.offsetWidth;M.className=anim;anim=''}
   if(typeof afterRender==='function')afterRender(r);
@@ -299,7 +301,7 @@ main.addEventListener('input',e=>{const t=e.target;
   edit(t.dataset.doc,d=>{setPath(d,path,v);const m=path.match(/^(\w+)\.(\d+)\.text$/);if(m){const it=d[m[1]][+m[2]];if(it&&it.done===undefined)it.done=false}});
 });
 main.addEventListener('change',e=>{const t=e.target;
-  if(readerChange(t))return;
+  if(readerChange(t)||remChange(t))return;
   if(t.type==='checkbox'&&t.dataset.doc){edit(t.dataset.doc,d=>setPath(d,t.dataset.path,t.checked));render();return}
   if(t.id==='pick'&&t.value){cur=t.value;render();return}
   if(t.id==='ws'){edit('settings',d=>{d.weekStart=+t.value});render();return}
@@ -317,7 +319,7 @@ main.addEventListener('touchend',e=>{if(tx0===null)return;const dx=e.changedTouc
 main.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&t.dataset&&t.dataset.add){e.preventDefault();addItem(t)}});
 main.addEventListener('focusout',e=>{const t=e.target;if(t.dataset&&t.dataset.add&&t.value.trim())setTimeout(()=>addItem(t),0)});
 main.addEventListener('click',e=>{const t=e.target.closest('button,a');if(!t)return;
-  if(readerClick(t))return;
+  if(readerClick(t)||remClick(t))return;
   if(t.dataset.go!==undefined){const n=+t.dataset.go;anim=n>0?'slide-l':n<0?'slide-r':'anim';cur=n===0?today():addD(cur,n);render();return}
   if(t.dataset.day){cur=t.dataset.day}
   if(t.dataset.range){range=+t.dataset.range;render();return}
@@ -351,7 +353,7 @@ async function shareFile(){
   catch(e){if(e&&e.name==='AbortError')msg('Sharing cancelled.');else exportFile()}
 }
 async function copyBackup(){const data=backupText();try{await navigator.clipboard.writeText(data);S.lastExport=Date.now();saveLocal();render();msg('Backup text copied. Paste it into a note, email or Google Doc to keep it.')}catch(e){const tx=$('#btext');if(tx){tx.value=data;tx.classList.remove('hide');tx.select()}msg('Copy was blocked. Select the text below and copy it yourself.')}}
-const okId=k=>/^(day|week)-\d{4}-\d\d-\d\d$/.test(k)||/^year-\d{4}$/.test(k)||['settings','goals','qlog','hlog','lib'].includes(k);
+const okId=k=>/^(day|week)-\d{4}-\d\d-\d\d$/.test(k)||/^year-\d{4}$/.test(k)||['settings','goals','qlog','hlog','lib','rem'].includes(k);
 async function importFile(f){
   try{const txt=f.text?await f.text():await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsText(f)});const j=JSON.parse(txt);if(!j||j.app!=='niyyah-planner'||typeof j.docs!=='object')throw 0;
     let n=0;const now=Date.now();
@@ -370,3 +372,4 @@ abInit();
 
 render();
 setInterval(()=>{const h=$('#hijri');if(h&&h.textContent!==hijri(today()))render()},60000);
+remStart();
