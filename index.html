@@ -30,7 +30,7 @@ header{background:var(--sage);color:var(--on)}
 .brand{font-weight:800;font-size:22px;letter-spacing:-.01em;margin-right:auto}
 .brand small{display:block;font-weight:500;font-size:13px;opacity:.85}
 .sync{font-size:13px;padding:4px 10px;border-radius:99px;background:rgb(255 255 255/.18)}
-nav{max-width:1240px;margin:auto;padding:8px 16px 0;display:flex;gap:4px;overflow-x:auto}
+nav{max-width:1240px;margin:auto;padding:8px 16px 0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
 nav a{flex:none;color:var(--on);text-decoration:none;padding:10px 14px;border-radius:12px 12px 0 0;font-weight:600;font-size:15px;opacity:.85;min-height:44px}
 nav a[aria-current]{background:var(--bg);color:var(--ink);opacity:1}
 main{max-width:1240px;margin:auto;padding:18px max(16px,env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
@@ -124,7 +124,7 @@ const P=[['f','Fajr'],['d','Dhuhr'],['a','Asr'],['m','Maghrib'],['i','Isha']];
 const BAL=[['body','Move my body'],['family','Strengthen family ties'],['help','Help someone'],['rest','Make time to rest']];
 const DEF_HABITS=[{id:'h1',name:'Morning & evening adhkar',target:7},{id:'h2',name:'Read Qur\'an',target:7},{id:'h3',name:'Exercise',target:4},{id:'h4',name:'No phone after Isha',target:5}];
 const DN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const LS='niyyah-planner.v1',VERSION='1.0.0';
+const LS='niyyah-planner.v1',VERSION='1.0.1';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
