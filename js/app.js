@@ -7,7 +7,7 @@ const P=[['f','Fajr'],['d','Dhuhr'],['a','Asr'],['m','Maghrib'],['i','Isha']];
 const BAL=[['body','Move my body'],['family','Strengthen family ties'],['help','Help someone'],['rest','Make time to rest']];
 const DEF_HABITS=[{id:'h1',name:'Morning & evening adhkar',target:7},{id:'h2',name:'Read Qur\'an',target:7},{id:'h3',name:'Exercise',target:4},{id:'h4',name:'No phone after Isha',target:5}];
 const DN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-const LS='niyyah-planner.v1',VERSION='3.0.0';
+const LS='niyyah-planner.v1',VERSION='3.0.1';
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');

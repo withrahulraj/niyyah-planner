@@ -54,11 +54,19 @@ const RS = Object.assign(
 );
 const saveRS = () => { try { localStorage.setItem(RK, JSON.stringify(RS)); } catch (e) { /* storage blocked */ } };
 
-/* fetch JSON once per session; the service worker keeps a copy for offline use */
+/* fetch JSON once per session; the service worker keeps a copy for offline use.
+   jsDelivr refuses files it has not cached yet for very large repositories, so any
+   jsDelivr GitHub address falls back to the same file on raw.githubusercontent.com. */
 const _jc = new Map();
+const rawMirror = url => { const m = url.match(/^https:\/\/cdn\.jsdelivr\.net\/gh\/([^/]+)\/([^@/]+)@([^/]+)\/(.+)$/); return m ? `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}/${m[4]}` : null; };
+async function fetchJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
 function getJSON(url) {
   if (_jc.has(url)) return _jc.get(url);
-  const p = fetch(url).then(r => { if (!r.ok) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; } return r.json(); });
+  const p = fetchJSON(url).catch(e => { const alt = rawMirror(url); if (!alt) throw e; return fetchJSON(alt); });
   _jc.set(url, p);
   p.catch(() => _jc.delete(url));
   return p;

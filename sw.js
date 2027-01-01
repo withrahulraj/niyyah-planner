@@ -1,6 +1,6 @@
 // Niyyah planner service worker: keeps the app and everything you have opened working offline.
 // Your planner data never goes through here; it stays in the app's own storage.
-const CACHE='niyyah-v3.0.0';
+const CACHE='niyyah-v3.0.1';
 const RUNTIME='niyyah-runtime-v1';
 const FILES=['./','./index.html','./css/app.css','./js/duas.js','./js/reader.js','./js/app.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png','./icons/apple-touch-icon.png'];
 // free public sources the reading section uses; cached on first use
