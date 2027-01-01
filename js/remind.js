@@ -195,6 +195,8 @@ function googleCalUrl(it) {
 }
 
 /* ---------- page ---------- */
+// the chosen place is far from this device's time zone (e.g. London chosen on a phone set to Dhaka time)
+const tzOff = s => s.lng != null && Math.abs(-new Date().getTimezoneOffset() / 60 - s.lng / 15) > 2.5;
 let remEditing = null;
 const remMsg = m => { const e = document.getElementById('remmsg'); if (e) e.textContent = m; };
 function notifState() {
@@ -216,7 +218,7 @@ function vReminders() {
     <select class="btn" id="rsasr" aria-label="আসরের মাযহাব"><option value="2" ${+s.asr === 2 ? 'selected' : ''}>আসর: হানাফী</option><option value="1" ${+s.asr === 1 ? 'selected' : ''}>আসর: শাফেয়ী ও অন্যান্য</option></select>
     <select class="btn" id="rsoff" aria-label="কখন মনে করাবে">${[0, 5, 10, 15, 20, 30].map(m => `<option value="${m}" ${(+s.offset || 0) === m ? 'selected' : ''}>${m ? 'আজানের ' + bnNum(m) + ' মিনিট পরে' : 'আজানের সময়ে'}</option>`).join('')}</select></div>
     ${pt ? `<div class="salah">${REM_SALAH.map(([k, n]) => `<label class="pill"><input type="checkbox" data-rsw="${k}" ${(s.which || {})[k] ? 'checked' : ''}><span class="dot"></span>${n}<small style="font-weight:600">${esc(showTime(hm(pt[k])))}</small></label>`).join('')}</div>
-    <p class="note" style="margin:8px 0 0">আজকের সময় (${esc(s.place || 'আপনার লোকেশন')}), সূর্যোদয় ${esc(showTime(hm(pt.sunrise)))}। সময় প্রতিদিন নিজে থেকে বদলায়। আপনার মসজিদের সময় থেকে কয়েক মিনিট আগে-পরে হতে পারে।</p>`
+    <p class="note" style="margin:8px 0 0">আজকের সময় (${esc(s.place || 'আপনার লোকেশন')}), সূর্যোদয় ${esc(showTime(hm(pt.sunrise)))}। সময় প্রতিদিন নিজে থেকে বদলায়। আপনার মসজিদের সময় থেকে কয়েক মিনিট আগে-পরে হতে পারে।</p>${tzOff(s) ? '<p class="note" style="margin:6px 0 0;color:var(--red)">এই ডিভাইসের ঘড়ি অন্য টাইম জোনে চলছে, তাই সময়গুলো এই ঘড়ি অনুযায়ী দেখাচ্ছে। যে শহরে আছেন সেটাই বাছুন।</p>' : ''}`
       : '<p class="note" style="margin:0">নামাজের সময় হিসাব করতে শহর বাছুন বা "আমার লোকেশন" চাপুন। লোকেশন শুধু এই ডিভাইসে থাকে।</p>'}`;
   const items = (r.items || []).map((it, i) => {
     const when = it.date ? esc(fmt(it.date, { day: 'numeric', month: 'short' })) + ' (একবার)' : (it.days || []).length === 7 ? 'প্রতিদিন' : (it.days || []).map(x => BN_DAYS[x]).join(', ') || 'কোনো দিন বাছা হয়নি';
